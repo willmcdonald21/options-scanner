@@ -81,7 +81,7 @@ stops:
   # holds, +75% -> $1.25, +100% -> $1.50, and the runners keep $1.50. Driven
   # by the price, so a position too small to trim still gets each stop.
   steps:
-    - [0, -35]      # the initial stop, set on the first quote after the fill
+    - [0, -35]      # the initial stop, set with the fill and shown on the BUY card
     - [25, 0]
     - [75, 25]
     - [100, 50]

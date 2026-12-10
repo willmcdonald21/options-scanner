@@ -372,6 +372,8 @@ def entry_filled(
     sizing_note: str = "",
     today: date | None = None,
     advisor_entry: float | None = None,
+    stop_price: float | None = None,
+    stop_pct: float | None = None,
 ) -> Notification:
     """The entry card, in the advisor's own shape -- except the ladder here is
     ours, recomputed off the fill we actually got.
@@ -393,6 +395,8 @@ def entry_filled(
     note.add("Contracts", str(qty))
     note.add("Cost", money(cost))
     note.add("Advisor entry", price(advisor_entry) if advisor_entry is not None else "none given · at market")
+    if stop_price is not None:
+        note.add("Stop", price(stop_price) + (f" ({stop_pct:+g}%)" if stop_pct is not None else ""))
     if levels:
         note.add("Trim Targets", ladder_block(levels), inline=False)
     return note

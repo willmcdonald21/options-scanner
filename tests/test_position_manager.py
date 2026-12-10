@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from conftest import SPX_OCC, TRADING_DAY, make_settings, paste
+from conftest import SPX_OCC, TRADING_DAY, find, make_settings, paste
 
 from options_scanner.broker.base import BrokerError, Quote
 from options_scanner.broker.paper import PaperBroker
@@ -177,6 +177,49 @@ STEP_OVERRIDES = dict(
 
 def _stop_cards(notes):
     return [n for n in notes if "STOP \u2192" in n.description]
+
+
+INITIAL_STOP_OVERRIDES = dict(
+    STEP_OVERRIDES, stops={"steps": [(0, -35), (25, 0), (75, 25), (100, 50)]}
+)
+
+
+async def test_the_initial_stop_rides_on_the_buy_card_not_a_card_of_its_own(storage):
+    """The BUY card names the stop, and no STOP card follows it -- not at the
+    fill, and not on the first quotes after it."""
+    feed, _, manager, pipeline, _ = build(storage, **INITIAL_STOP_OVERRIDES)
+
+    result = await enter(pipeline, feed)  # 20 @ 0.48 -> stop 0.31
+    later = []
+    for _ in range(3):
+        later += (await manager.poll_once())
+
+    values = {name: value for name, value, _ in find(result, "BUY").fields}
+    assert values["Stop"] == "$0.31 (-35%)"
+    assert _stop_cards(result.notifications) == []
+    assert _stop_cards(later) == []
+    assert not has(result.notifications, "PARSED")
+
+
+async def test_the_initial_stop_is_on_record_from_the_fill(storage):
+    """Saved with the position, so a restart before the first poll still
+    finds a stop."""
+    feed, _, manager, pipeline, _ = build(storage, **INITIAL_STOP_OVERRIDES)
+
+    await enter(pipeline, feed)
+
+    assert manager.managed[SPX_OCC].state.stop_price == 0.31
+    ((_, stored),) = storage.open_positions()
+    assert stored.stop_price == 0.31
+
+
+async def test_without_an_initial_stop_step_the_buy_card_names_no_stop(storage):
+    feed, _, _, pipeline, _ = build(storage, **STEP_OVERRIDES)
+
+    result = await enter(pipeline, feed)
+
+    values = {name: value for name, value, _ in find(result, "BUY").fields}
+    assert "Stop" not in values
 
 
 async def test_step_stops_move_once_per_level_after_the_trim_card(storage):

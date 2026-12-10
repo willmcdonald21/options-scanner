@@ -55,7 +55,7 @@ from options_scanner.notifier import (
 )
 from options_scanner.parser import parse_card, parse_simple_alert
 from options_scanner.risk import RiskGate
-from options_scanner.rules import average_into, level_price
+from options_scanner.rules import apply_action, average_into, initial_stop, level_price
 from options_scanner.sizing import (
     Budget,
     affords_one_contract,
@@ -760,6 +760,12 @@ class AlertPipeline:
             remaining_qty=filled,
             peak_bid=fill_price,
         )
+        # The initial stop is set with the fill, not on the first poll: it is
+        # on the record from the moment the position exists, and it rides on
+        # the BUY card rather than following it as a card of its own.
+        stop = initial_stop(fill_price, settings.rules())
+        if stop is not None:
+            apply_action(state, stop)
         position_id = self.storage.create_position(alert.message_id, state)
         self.storage.update_order(order_id, detail=f"position {position_id}")
 
@@ -788,6 +794,8 @@ class AlertPipeline:
                 sizing_note=size_note,
                 today=trading_day,
                 advisor_entry=alert.entry_price,
+                stop_price=state.stop_price,
+                stop_pct=stop.locks_pct if stop is not None else None,
             ),
         )
 

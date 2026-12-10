@@ -540,6 +540,24 @@ def runner_lock_qty(original_qty: int, runners: int, config: RulesConfig) -> int
     return runners // 2
 
 
+def initial_stop(entry_fill: float, config: RulesConfig) -> SetStop | None:
+    """The level-0 step stop, set from the entry fill -- e.g. (0, -35) is a
+    stop at 65% of the fill. None when no level-0 step is configured.
+
+    The same price `evaluate` arrives at on the first quote, so a position
+    created with this stop already set produces no second "initial" card.
+    """
+    for level, locks in config.stop_steps:
+        if level == 0:
+            return SetStop(
+                price=round_price(level_price(entry_fill, locks)),
+                reason="breakeven" if locks == 0 else "trail",
+                level_pct=0,
+                locks_pct=locks,
+            )
+    return None
+
+
 def runner_lock_level(entry_fill: float, peak_bid: float, config: RulesConfig) -> tuple[int, int, float] | None:
     """(level reached, level the stop locks, stop price) for the locked
     runners, or None below the lock's first level. The level is the highest
@@ -935,6 +953,7 @@ __all__ = [
     "apply_action",
     "average_into",
     "evaluate",
+    "initial_stop",
     "level_price",
     "next_level",
     "on_trim_fill",
