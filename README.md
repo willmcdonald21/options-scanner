@@ -439,7 +439,22 @@ Everything goes to the updates channel. The alerts channel only ever receives a
 reaction — the bot never posts text there.
 
 Updates are shaped like the alert cards you paste in, so they read the same at a
-glance:
+glance. A buy posts one card, with the stop on it (there is no separate PARSED
+card or stop card at the purchase; dry run still posts PARSED, as its only
+card):
+
+```
+BUY — SPX 7815P · 0DTE
+Entered SPX Oct6 '26 7815 Put
+Entry   Contracts   Cost      Advisor entry   Stop
+$0.48   21          $1,008    $0.475          $0.31 (-35%)
+Trim Targets
+25%   $0.60
+50%   $0.72
+...
+```
+
+then a trim:
 
 ```
 TRIM +25% — SPX 7815P · 0DTE
@@ -747,11 +762,11 @@ paper account still returns `Error 354`.
 - **The bot must stay running.** The stop exists only in this process. If the
   machine sleeps, loses network, or the process dies, an open position has no
   stop. Disable sleep during market hours and run it under a supervisor.
-- **The −35% initial stop is the only protection before +25%.** It is set on
-  the first quote after the fill (~1.5s), so the very first seconds of a trade
-  are covered by `close !` alone. On a restart, an open position below +25%
-  with no stop gets it on its first quote — and sells within seconds if it is
-  already more than 35% down.
+- **The −35% initial stop is the only protection before +25%.** It is set
+  with the fill and saved with the position, so it is in force from the first
+  quote and survives a restart. A position opened before this changed, below
+  +25% with no stop, gets it on its first quote after a restart — and sells
+  within seconds if it is already more than 35% down.
 - **A 1-contract position never trims**, because it cannot without breaking the
   runner. The step stops are driven by the price, so it still moves to
   break-even at +25%, +25% at +75% and +50% at +100%. (With `stops.steps`
