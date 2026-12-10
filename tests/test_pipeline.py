@@ -415,8 +415,8 @@ async def test_an_ask_above_the_alert_is_what_sizes_the_trade(storage):
 
     result = await paste(_paper(storage, broker, max_slippage_pct=15))
 
-    values = {name: value for name, value, _ in find(result, "PARSED").fields}
-    assert values["Our size"].startswith("18 contracts")
+    values = {name: value for name, value, _ in find(result, "BUY").fields}
+    assert values["Contracts"] == "18"
     assert broker.orders[0][2] == 18
 
 
@@ -812,8 +812,8 @@ async def test_a_one_line_alert_is_parsed_sized_and_ordered(storage):
 
     assert result.final_reaction == REACTION_PLACED
     assert broker.orders and broker.orders[0][0] == SPX_OCC
-    values = {name: value for name, value, _ in find(result, "PARSED").fields}
-    assert values["Advisor size"] == "not given"
+    values = {name: value for name, value, _ in find(result, "BUY").fields}
+    assert values["Advisor entry"] == "$0.475"
 
 
 async def test_a_one_line_lotto_is_sized_at_half_a_unit(storage):
@@ -828,8 +828,8 @@ async def test_a_one_line_lotto_is_sized_at_half_a_unit(storage):
 
     assert result.final_reaction == REACTION_PLACED
     assert broker.orders == [(SPX_OCC, "BUY", 6, None)]
-    values = {name: value for name, value, _ in find(result, "PARSED").fields}
-    assert values["Our size"].startswith("6 contracts")
+    values = {name: value for name, value, _ in find(result, "BUY").fields}
+    assert values["Contracts"] == "6"
 
 
 async def test_a_one_line_slotto_is_sized_at_a_quarter_unit(storage):
@@ -843,8 +843,8 @@ async def test_a_one_line_slotto_is_sized_at_a_quarter_unit(storage):
 
     assert result.final_reaction == REACTION_PLACED
     assert broker.orders == [(SPX_OCC, "BUY", 3, None)]
-    values = {name: value for name, value, _ in find(result, "PARSED").fields}
-    assert values["Our size"].startswith("3 contracts")
+    values = {name: value for name, value, _ in find(result, "BUY").fields}
+    assert values["Contracts"] == "3"
 
 
 async def test_a_lotto_word_mid_line_sizes_the_one_line_alert(storage):
@@ -940,9 +940,9 @@ async def test_a_no_price_alert_buys_at_market_however_far_above_the_ask_has_run
 
     assert result.final_reaction == REACTION_PLACED
     assert broker.orders == [(SPX_OCC, "BUY", 5, None)]  # $1,000 / $200, at market
-    values = {name: value for name, value, _ in find(result, "PARSED").fields}
+    values = {name: value for name, value, _ in find(result, "BUY").fields}
     assert values["Advisor entry"] == "none given · at market"
-    assert values["Our size"].startswith("5 contracts")
+    assert values["Contracts"] == "5"
 
 
 async def test_a_no_price_alert_buys_however_far_below_the_ask_is(storage):
@@ -1147,7 +1147,7 @@ async def test_a_card_with_no_trim_targets_is_traded(storage):
 
     assert result.final_reaction == REACTION_PLACED
     assert broker.orders
-    values = {name: value for name, value, _ in find(result, "PARSED").fields}
+    values = {name: value for name, value, _ in find(result, "BUY").fields}
     assert "25%" in values["Trim Targets"]  # the bot's own ladder, assigned
 
 

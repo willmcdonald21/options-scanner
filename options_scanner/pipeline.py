@@ -673,7 +673,8 @@ class AlertPipeline:
             )
             return
 
-        result.add(REACTION_RECEIVED, parsed_note)
+        # No PARSED card outside dry run: the BUY or NO FILL card that follows
+        # says the same thing, and the two together read as a double post.
 
         # Claim the alert before the slow part, and before the order row that
         # references it. The order can take up to its timeout, and the fingerprint
@@ -786,6 +787,7 @@ class AlertPipeline:
                 ],
                 sizing_note=size_note,
                 today=trading_day,
+                advisor_entry=alert.entry_price,
             ),
         )
 

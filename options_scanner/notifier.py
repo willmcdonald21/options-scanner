@@ -371,6 +371,7 @@ def entry_filled(
     levels: list[tuple[int, float]] | None = None,
     sizing_note: str = "",
     today: date | None = None,
+    advisor_entry: float | None = None,
 ) -> Notification:
     """The entry card, in the advisor's own shape -- except the ladder here is
     ours, recomputed off the fill we actually got.
@@ -391,6 +392,7 @@ def entry_filled(
     note.add("Entry", price(fill_price))
     note.add("Contracts", str(qty))
     note.add("Cost", money(cost))
+    note.add("Advisor entry", price(advisor_entry) if advisor_entry is not None else "none given · at market")
     if levels:
         note.add("Trim Targets", ladder_block(levels), inline=False)
     return note

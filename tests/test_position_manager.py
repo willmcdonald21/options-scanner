@@ -1025,7 +1025,7 @@ async def test_the_full_averaging_down_card_works_the_same(storage):
     result = await _average_down(pipeline, feed, text=AVG_CARD)
 
     assert has(result.notifications, "AVERAGED DOWN")
-    assert has(result.notifications, "PARSED (AVG DOWN)")
+    assert not has(result.notifications, "PARSED")  # the AVERAGED DOWN card says it
     assert manager.managed[SPX_OCC].state.remaining_qty == 45
 
 
